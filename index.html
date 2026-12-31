@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>給妳的跨年小驚喜</title>
+<meta name="claude:search" content="LED 點陣風格的跨年倒數看板。倒數結束後點一下畫面，新年祝福逐句出現並放點陣煙火。黑底米白圓點。">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#050505}
+button{width:100%;height:100%;padding:0;border:0;background:#050505;cursor:pointer;position:relative;color:#8d877a;font:16px system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%}
+span{position:absolute;left:0;right:0;bottom:32px}
+</style>
+</head>
+<body>
+<button aria-label="打開新年祝福"><canvas></canvas><span></span></button>
+<script>
+const c=document.querySelector('canvas'),x=c.getContext('2d'),N=48,cream='#eadfc4';
+let d,R,W,open=false,t0=0,sparks=[];
+const F={0:'01110 10001 10001 10001 10001 10001 01110',1:'00100 01100 00100 00100 00100 00100 01110',2:'01110 10001 00001 00010 00100 01000 11111',3:'11110 00001 00001 01110 00001 00001 11110',4:'00010 00110 01010 10010 11111 00010 00010',5:'11111 10000 11110 00001 00001 10001 01110',6:'00110 01000 10000 11110 10001 10001 01110',7:'11111 00001 00010 00100 01000 01000 01000',8:'01110 10001 10001 01110 10001 10001 01110',9:'01110 10001 10001 01111 00001 00010 01100',':':'0 0 1 0 1 0 0'};
+const lines=['新年快樂！','願妳 2027 年\n天天都開心','想做的事\n都順順利利'];
+// 中文閱讀約每秒 5 字，另加 1.2 秒反應時間
+const stay=t=>1200+[...t.replace(/\s/g,'')].length*200;
+const test=location.hash==='#test',end=test?Date.now()+8000:+new Date(2027,0,1);
+const o=document.createElement('canvas'),g=o.getContext('2d',{willReadFrequently:true});
+let n=0,timer;
+function words(t,td){
+  const cols=Math.floor(c.width/td),rows=Math.floor(c.height/td),ls=t.split('\n');
+  o.width=cols;o.height=rows;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';
+  let f=16;g.font=`bold ${f}px sans-serif`;
+  f=Math.min(f,Math.floor(f*(cols-6)/Math.max(...ls.map(l=>g.measureText(l).width))));
+  g.font=`bold ${f}px sans-serif`;
+  ls.forEach((l,i)=>g.fillText(l,cols/2,rows/2+(i-(ls.length-1)/2)*f*1.35));
+  const a=g.getImageData(0,0,cols,rows).data;
+  x.fillStyle=cream;
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)if(a[(j*cols+i)*4+3]>110){x.beginPath();x.arc((i+.5)*td,(j+.5)*td,td*.42,0,6.283);x.fill()}
+}
+function size(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;d=c.width/Math.max(N,N*c.width/c.height*.8);R=Math.floor(c.height/d)}
+function dot(i,j,col){x.fillStyle=col;x.beginPath();x.arc((i+.5)*d,(j+.5)*d,d*.36,0,6.283);x.fill()}
+function boom(){
+  const cx=8+Math.random()*(c.width/d-16),cy=6+Math.random()*R*.6,col=['#a679ff','#ff7fa8','#6fd6ff','#ffc65c'][Math.random()*4|0];
+  for(let i=0;i<36;i++){const a=i/36*6.283,v=.12+(i%2)*.1;sparks.push({x:cx,y:cy,u:Math.cos(a)*v,v:Math.sin(a)*v,l:1,col})}
+}
+function clock(){
+  let s=Math.max(0,Math.ceil((end-Date.now())/1000));
+  const str=[s/3600,s/60%60,s%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':');
+  const rows=[...str].map(ch=>F[ch].split(' '));
+  let i=Math.floor((c.width/d-rows.reduce((w,r)=>w+r[0].length+1,-1))/2);const top=Math.floor(R/2)-7;
+  for(const r of rows){r.forEach((line,j)=>[...line].forEach((b,k)=>{if(b==='1'){dot(i+k,top+j*2,cream);dot(i+k,top+j*2+1,cream)}}));i+=r[0].length+1}
+}
+function draw(now){
+  x.clearRect(0,0,c.width,c.height);
+  const cols=Math.ceil(c.width/d);
+  for(let i=0;i<cols;i++)for(let j=0;j<R;j++)dot(i,j,'#171614');
+  if(open){words(lines[n],c.width/Math.max(96,96*c.width/c.height*.8));if(Math.random()<.02)boom()}
+  else{clock();if(Date.now()>=end)hint.textContent='點一下螢幕'}
+  sparks=sparks.filter(p=>p.l>0);
+  for(const p of sparks){p.x+=p.u;p.y+=p.v;p.v+=.001;p.l-=.011;dot(Math.round(p.x),Math.round(p.y),p.col)}
+  requestAnimationFrame(draw);
+}
+const hint=document.querySelector('span');
+function next(){timer=setTimeout(()=>{if(n<lines.length-1){n++;boom();next()}else timer=0},stay(lines[n]))}
+function show(){open=true;n=0;hint.textContent='';boom();boom();boom();next()}
+document.querySelector('button').onclick=()=>{
+  if(!open){if(Date.now()>=end)show()}
+  else if(!timer){show()}
+};
+addEventListener('resize',size);size();requestAnimationFrame(draw);
+</script>
+</body>
+</html>
